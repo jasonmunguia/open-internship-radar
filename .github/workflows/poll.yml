@@ -19,7 +19,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      # ref: main, not the event's pinned SHA. The concurrency group queues a second poll
+      # behind the first, but without this it still checks out the commit from when it was
+      # QUEUED, so its health.json/heartbeat.json are stale and the state rebase conflicts on
+      # every retry until the push gives up and the run's alert keys are lost.
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
