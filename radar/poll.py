@@ -207,7 +207,7 @@ def mark_alerted(p, seen, now):
         seen[rk] = now
 
 LATE_ALERT_DAYS = 7      # how far back a held role can still earn its alert (older = stale news)
-LATE_ALERT_CAP = 5       # per run: a newly rated big employer must not flood the inbox
+LATE_ALERT_CAP = 2       # per run: each costs a liveness probe + send inside the 60s budget
 
 
 def late_alert_candidates(rows, seen, profile, funded, threshold, now,
@@ -334,7 +334,11 @@ def main():
                     _late_rows.append(json.loads(line))
                 except json.JSONDecodeError:
                     pass
-        _late = late_alert_candidates(_late_rows, seen, profile, funded, threshold, int(time.time()))
+        from radar.tiers import load_cache as _load_tier_cache
+        # One cache load for the whole pass: without it every row re-read the tier file and
+        # the pass cost ~50s of the run's 60s budget (run 46795650410, 2026-12-02).
+        _late = late_alert_candidates(_late_rows, seen, profile, funded, threshold, int(time.time()),
+                                      tier_cache=_load_tier_cache())
         print(f"[late-alert] {len(_late)} held roles now clear the bar (sending up to {LATE_ALERT_CAP})")
         for p, score, brief in _late[:LATE_ALERT_CAP]:
             seen["late:" + pid(p)] = int(time.time())
