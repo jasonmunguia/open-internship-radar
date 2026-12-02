@@ -39,6 +39,31 @@ def _companies_from_queue():
     return sorted(counts, key=lambda c: -counts[c])     # stable: ties keep first-seen order
 
 
+
+def _resolution_priority(now=None, fresh_days=28):
+    """Slug-resolution order: companies with a role seen in the last `fresh_days` first,
+    newest role first, then everyone else by row count as before. Row count alone put the
+    long tail of many-role companies ahead of a one-role household name: Uber's single PM
+    intern posting waited behind a ~440-deep queue at 25 a night and never got its turn
+    (2026-12-01)."""
+    now = now or time.time()
+    newest = {}
+    try:
+        with open(os.path.join(ROOT, "data", "queue.jsonl")) as fh:
+            for line in fh:
+                try:
+                    r = json.loads(line)
+                except json.JSONDecodeError:   # a torn line must never stop the nightly
+                    continue
+                c, ts = r.get("company"), r.get("ts") or 0
+                if c and ts >= now - fresh_days * 86400:
+                    newest[c] = max(newest.get(c, 0), ts)
+    except FileNotFoundError:
+        pass
+    fresh = sorted(newest, key=lambda c: -newest[c])
+    return fresh + [c for c in _companies_from_queue() if c not in newest]
+
+
 def _stage(name, fn, report):
     t0 = time.time()
     try:
@@ -72,7 +97,7 @@ def main():
         # Hand-listed companies are banded by override no matter what the slug says —
         # a priority slot spent on Disney is a slot a real unknown did not get.
         return resolve_unresolved_with_claude(priority=[
-            c for c in _companies_from_queue() if override_band(c, profile) is None])
+            c for c in _resolution_priority() if override_band(c, profile) is None])
 
     def discovery():
         from radar.discover import discover

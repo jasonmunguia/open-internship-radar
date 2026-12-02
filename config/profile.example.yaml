@@ -112,6 +112,11 @@ industries:
 
 scoring:
   high_fit_threshold: 60
+  # Sources whose every row is a hand-curated program at a known employer. A row from one
+  # of these at a company the radar has NOT YET RATED is treated as T3 instead of silent,
+  # so it alerts and ships while the lookup catches up. A company that WAS rated and came
+  # out T4 stays T4.
+  curated_sources: [apmlist]
   fresh_days: 28   # 4-week intake window (was 14). Rows never expire on age alone — the
                    # queue drops them only when tapped; see radar/queue_state.py.
   # EDIT THESE. They are hard gates, not preferences — anything failing them never scores.

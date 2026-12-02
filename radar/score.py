@@ -254,6 +254,12 @@ def score_posting(posting, profile, funded=None, tier_cache=None):
     # so any of the 7 families at a T3-or-better company alerts, and below T3 stays silent.
     from radar.tiers import band_for
     band, tier_score, tier_src = band_for(company, profile, funded=fund_hit, cache=tier_cache)
+    # "Not rated yet" is not "rated low". A curated source vouches for the employer, so an
+    # unrated company's row from one rides at T3 until the lookup lands (Uber's PM intern
+    # role came in from APM List three times and was dropped each time, 2026-11-17..21).
+    if tier_src == "pending" and posting.get("source") in (profile["scoring"].get("curated_sources") or []):
+        from radar.tiers import BAND_POINTS
+        band, tier_score, tier_src = 3, BAND_POINTS[3], "curated"
     tier_name = f"T{band}" if band < 4 else "unknown"
 
     fund_pts = 0

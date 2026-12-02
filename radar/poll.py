@@ -206,6 +206,32 @@ def mark_alerted(p, seen, now):
     if rk:
         seen[rk] = now
 
+LATE_ALERT_DAYS = 7      # how far back a held role can still earn its alert (older = stale news)
+LATE_ALERT_CAP = 5       # per run: a newly rated big employer must not flood the inbox
+
+
+def late_alert_candidates(rows, seen, profile, funded, threshold, now,
+                          days=LATE_ALERT_DAYS, tier_cache=None):
+    """Queue rows that were BELOW the alert bar when first seen and clear it now.
+
+    A role alerts only on the run that first sees it. So a role first seen while its
+    company was unrated never alerted, even after the company was rated: Uber's 2027 PM
+    intern role sat silent from 2026-11-17 on. This re-scores recent unalerted rows with
+    the current rules (cache only, no network) and returns [(row, score, brief)] for the
+    ones that now clear `threshold`. Each row is offered once: `late:<id>` in `seen`
+    records that it was considered, so a closed posting is not re-probed every 30 minutes."""
+    out = []
+    for r in rows:
+        if r.get("ts", 0) < now - days * 86400 or r.get("score", 0) >= threshold:
+            continue
+        if r.get("cluster") == "newsletter" or ("late:" + pid(r)) in seen or alert_suppressed(r, seen):
+            continue
+        score, brief = score_posting(r, profile, funded, tier_cache=tier_cache)
+        if score is not None and score >= threshold:
+            out.append((r, score, brief))
+    return out
+
+
 def seed_req_alert_keys(seen, rows, window=2 * 86400):
     """Backfill req keys for roles alerted before req keys existed: a queue row whose
     company+title alerted within `window` of the row's own ingest IS that alert's role
@@ -298,6 +324,36 @@ def main():
                         alert_count += 1
                     except Exception as ex2:
                         print(f"[warn] issue fallback failed: {ex2}", file=sys.stderr)
+
+    # ---- late alerts: roles held while their company was unrated (see late_alert_candidates) ----
+    if not first_run and gh_token and os.path.exists(QUEUE):
+        _late_rows = []
+        with open(QUEUE) as fh:
+            for line in fh:
+                try:
+                    _late_rows.append(json.loads(line))
+                except json.JSONDecodeError:
+                    pass
+        _late = late_alert_candidates(_late_rows, seen, profile, funded, threshold, int(time.time()))
+        print(f"[late-alert] {len(_late)} held roles now clear the bar (sending up to {LATE_ALERT_CAP})")
+        for p, score, brief in _late[:LATE_ALERT_CAP]:
+            seen["late:" + pid(p)] = int(time.time())
+            if alert_suppressed(p, seen):      # an earlier copy in this same batch alerted
+                continue
+            if not is_posting_live(p.get("url", "")):
+                print(f"[skip] dead posting (late): {p['company']} — {p['title']}")
+                continue
+            subj = f"📜Apply Now — {p['company']}: {p['title']} [{score}]"
+            body = (f"_First seen {time.strftime('%b %d', time.gmtime(p.get('ts', 0)))}; held until "
+                    f"the company was rated._\n\n" + fit_brief_md(p, score, brief, intel))
+            try:
+                if not send_alert_email(subj, body):
+                    create_issue(gh_repo, gh_token, subj, body, ["alert", brief["tier"]])
+                mark_alerted(p, seen, int(time.time()))
+                alert_count += 1
+                time.sleep(1)
+            except Exception as ex:
+                print(f"[warn] late alert failed ({p['company']}): {ex}", file=sys.stderr)
 
     # Newsletters moved to radar/local_scrape.py (2026-10-28): Substack answers GitHub's
     # runners with 403 on every run, so they never loaded here. They feed the digest only.
