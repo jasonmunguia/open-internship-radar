@@ -96,7 +96,10 @@ def run_joint(name, prompt, timeout=None, model=None, **run_kw):
     themselves, because degrading gracefully without REPORTING quality is how the
     eligibility filter died silently for days."""
     j = JOINTS[name]
-    argv = [CLAUDE, "-p", prompt] + list(j.get("argv_extra", [])) + ["--model", model or j["model"]]
+    # --strict-mcp-config with no --mcp-config = load ZERO MCP servers, so headless calls
+    # never boot a user-scope browser MCP (visible Chrome windows). Joints only need WebFetch/WebSearch.
+    argv = ([CLAUDE, "-p", prompt, "--strict-mcp-config"] + list(j.get("argv_extra", []))
+            + ["--model", model or j["model"]])
     return subprocess.run(argv, capture_output=True, text=True,
                           timeout=timeout or j["timeout"], **run_kw)
 
