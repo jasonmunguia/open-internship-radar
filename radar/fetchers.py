@@ -554,6 +554,12 @@ def fetch_github_repo(repo, branches=("main", "dev", "master")):
                     "url": link, "department": "", "source": f"github:{repo}"})
     return out
 
+def _full_sweep(now=None):
+    """True on the first poll of every sixth UTC hour (00, 06, 12, 18 at :00-:29)."""
+    t = time.gmtime(now)
+    return t.tm_hour % 6 == 0 and t.tm_min < 30
+
+
 def fetch_microsoft(company="Microsoft"):
     """Microsoft careers (Eightfold PCSX search) — keyless JSON, US intern postings newest
     first. Added 2026-10-25: Microsoft had no direct source, only GitHub lists. The API
@@ -561,7 +567,11 @@ def fetch_microsoft(company="Microsoft"):
     throttled page is retried once after a pause."""
     import urllib.parse, time as _t
     out, seen = [], set()
-    for start in range(0, 200, 10):
+    # Results come newest first and the pacing below is mandatory, so walking all 20 pages
+    # cost ~36s — the longest single job in the poll and most of its 60s budget
+    # (measured 2026-12-03). A new posting lands on page one, so a normal poll reads the
+    # 30 newest; the full walk still happens four times a day.
+    for start in range(0, 200 if _full_sweep() else 30, 10):
         url = ("https://apply.careers.microsoft.com/api/pcsx/search?domain=microsoft.com"
                f"&query=intern&location={urllib.parse.quote('United States')}"
                f"&start={start}&sort_by=timestamp")

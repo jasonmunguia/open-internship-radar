@@ -19,7 +19,7 @@ Fetch + parse + band assignment are pure Python and run in GitHub Actions with n
 Claude is invoked for exactly one thing: resolving a company's LinkedIn slug when the
 guesses fail or resolve to the wrong company. That is judgment, and regex cannot do it.
 """
-import json, os, re, time
+import functools, json, os, re, time
 
 CACHE = os.path.join(os.path.dirname(__file__), "..", "data", "company_tiers.json")
 CACHE_TTL_DAYS = 180                     # brand/headcount move slowly; refetch twice a year
@@ -223,8 +223,13 @@ def name_match(token, company_lower):
     dream-tier hits in one queue: 'cia' lives inside Finan-CIA-l and Asso-CIA-tion,
     'meta' inside Metals, 'stripe' inside PlainStripes. Boundaries are anything
     non-alphanumeric, so 'scale ai', 'in-q-tel', and '8vc' still match normally."""
-    return re.search(r"(?<![a-z0-9])" + re.escape(str(token).lower()) + r"(?![a-z0-9])",
-                     company_lower) is not None
+    return _token_rx(str(token).lower()).search(company_lower) is not None
+
+
+@functools.cache
+def _token_rx(token_lower):
+    # Compiled once per token: the hand lists alone exceed re's 512-pattern cache.
+    return re.compile(r"(?<![a-z0-9])" + re.escape(token_lower) + r"(?![a-z0-9])")
 
 
 def override_band(company, profile):

@@ -1,11 +1,21 @@
 """Rule-based fit scoring against config/profile.yaml."""
+import functools
 import json
 import os
 import re
 import time
 
+@functools.cache
+def _rx(pattern):
+    """Compile each pattern once per process. `re.search(str, ...)` only remembers the
+    last 512 patterns; the gates, clusters, and location lists hold more than that, so a
+    poll recompiled the same patterns ~285,000 times and spent ~35s of its 60s budget
+    doing it (measured 2026-12-03)."""
+    return re.compile(pattern, re.IGNORECASE)
+
+
 def _any(patterns, text):
-    return [p for p in patterns if re.search(p, text, re.I)]
+    return [p for p in patterns if _rx(p).search(text)]
 
 # ---------------------------------------------------------------- US-only gate
 # the operator can only take US-based roles. Location strings vary wildly by ATS
