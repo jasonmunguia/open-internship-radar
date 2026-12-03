@@ -292,6 +292,13 @@ def main():
 
     postings, errors, counts = fetch_all(sources)
     fetch_secs = time.time() - t0
+    # Where the rest of the run went, printed with the totals: a slow stage that is not
+    # named cannot be fixed (2026-12-03: 33s hid after the fetch and no log line said where).
+    stages, _mark = {}, [time.time()]
+
+    def _stage(name):
+        stages[name] = stages.get(name, 0) + time.time() - _mark[0]
+        _mark[0] = time.time()
     for e in errors:
         print(f"[warn] {e}", file=sys.stderr)
     postings += discovered_postings()
@@ -302,6 +309,7 @@ def main():
     print(f"[relabel] {relabel_board_rows(postings, seen, _tier_cache, _hand_hosts)} board "
           f"postings renamed to the employer their apply link belongs to")
 
+    _stage("ingest")
     refresh_funded()          # SEC Form D $60M+ radar, once/day
     funded = load_funded()    # rolling 120-day watchlist -> scorer promotes these companies
 
@@ -309,6 +317,7 @@ def main():
     gh_token = os.environ.get("GITHUB_TOKEN", "")
     threshold = profile["scoring"]["high_fit_threshold"]
     new_count = alert_count = 0
+    _stage("funded")
 
     with open(QUEUE, "a") as q:
         for p in postings:
@@ -350,6 +359,7 @@ def main():
                     except Exception as ex2:
                         print(f"[warn] issue fallback failed: {ex2}", file=sys.stderr)
 
+    _stage("score+alert")
     # ---- late alerts: roles held while their company was unrated (see late_alert_candidates) ----
     if not first_run and gh_token and os.path.exists(QUEUE):
         _late_rows = []
@@ -388,6 +398,7 @@ def main():
     # Newsletters moved to radar/local_scrape.py (2026-10-28): Substack answers GitHub's
     # runners with 403 on every run, so they never loaded here. They feed the digest only.
 
+    _stage("late")
     # fellowship page watchers: content change -> instant issue
     # Fetched concurrently (12s serial was a fifth of the 30-min poll's run time);
     # each page's result, or its exception, is handled in config order as before.
@@ -415,6 +426,7 @@ def main():
         except Exception as ex:
             print(f"[warn] watch {w['name']}: {ex}", file=sys.stderr)
 
+    _stage("watch")
     # ---- health monitoring: catch sources that silently went dark (ATS migration, dead token) ----
     HEALTH = os.path.join(ROOT, "data", "health.json")
     health = json.load(open(HEALTH)) if os.path.exists(HEALTH) else {}
@@ -439,6 +451,7 @@ def main():
         health[name] = h
     json.dump(health, open(HEALTH, "w"))
 
+    _stage("health")
     # ---- self-heal: strip any non-US rows that predate (or slipped past) the location gate ----
     # Rows scored before a gate existed stay in the queue forever otherwise. Re-checking every
     # run means a rule change retroactively cleans history with no manual purge.
@@ -481,6 +494,7 @@ def main():
                   f"{dropped_relic} gate-relic rows (logged to dropped_relics.jsonl); "
                   f"renamed {renamed} queued board rows to their real employer")
 
+    _stage("heal")
     # ---- pruning: keep seen/queue bounded to a 90-day window so the repo never bloats over years ----
     # Alert keys outlive posting keys: GitHub lists keep a role for months, so when its
     # 90-day posting key expired the role read as new and its alert key — pruned on the
@@ -502,6 +516,7 @@ def main():
             q.writelines(kept)
     json.dump(seen, open(SEEN, "w"))
 
+    _stage("prune")
     # ---- heartbeat: proof-of-life for the dead-man's switch (a separate watcher reads this) ----
     dark = sorted(k for k, v in health.items() if v.get("streak", 0) >= DARK_STREAK)
     json.dump({"last_poll": int(time.time()), "postings": len(postings),
@@ -511,7 +526,8 @@ def main():
 
     print(f"postings={len(postings)} new_scored={new_count} alerts={alert_count} "
           f"dark={len(dark)} seen={before}->{len(seen)} first_run={first_run} "
-          f"secs={time.time() - t0:.0f} (fetch {fetch_secs:.0f})")   # job must stay <60s: 1 billed minute
+          f"secs={time.time() - t0:.0f} (fetch {fetch_secs:.0f}; "
+          + " ".join(f"{k} {v:.0f}" for k, v in stages.items()) + ")")   # job must stay <60s: 1 billed minute
 
 if __name__ == "__main__":
     main()
