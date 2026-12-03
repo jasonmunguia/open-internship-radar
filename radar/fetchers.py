@@ -651,7 +651,7 @@ def fetch_apple(company="Apple"):
         _t.sleep(1)
     return out
 
-def fetch_all(sources, workers=12):
+def fetch_all(sources, workers=12, budget=None):
     """Every ATS board and GitHub list, fetched concurrently (2026-10-27: the poll moved
     from every 2h to every 30min, and the serial loop took ~4 of the run's 6 minutes —
     six minutes a run would exhaust the free Actions quota). Results are merged back in
@@ -680,16 +680,52 @@ def fetch_all(sources, workers=12):
         except Exception as ex:
             return None, ex
 
+    # Daemon threads and a wall-clock budget, not an executor: an executor waits for every
+    # job, so one slow source set the length of the whole poll (fetch ran 15-54s run to run,
+    # 2026-12-03) and the job must fit one billed minute. A source still running at the
+    # budget is left behind for this run and read again in 30 minutes. It is reported and
+    # counted as an error (-1): one slow run costs nothing, since the next good read resets
+    # the streak, but a source that is ALWAYS too slow must raise the went-dark alarm after
+    # 6 hours instead of going unread forever in silence. The 6-hourly deep sweep (Microsoft
+    # walks 20 paced pages) gets a longer budget, or it would never finish.
+    if budget is None:
+        budget = 90 if _full_sweep() else 30
+    import queue
+    import threading
+    results, todo, done = [None] * len(jobs), queue.Queue(), threading.Semaphore(0)
+    for i in range(len(jobs)):
+        todo.put(i)
+
+    def worker():
+        while True:
+            try:
+                i = todo.get_nowait()
+            except queue.Empty:
+                return
+            results[i] = run(jobs[i])
+            done.release()
+
+    for _ in range(min(workers, len(jobs))):
+        threading.Thread(target=worker, daemon=True).start()
+    deadline = time.time() + budget
+    for _ in jobs:
+        if not done.acquire(timeout=max(0, deadline - time.time())):
+            break
+
     postings, errors = [], []
     counts = {}  # per-source fetch count; -1 = errored (for health monitoring)
-    with ThreadPoolExecutor(workers) as ex:
-        for (key, label, _), (got, err) in zip(jobs, ex.map(run, jobs)):
-            if err is not None:
-                errors.append(f"{label}: {err}")
-                counts[key] = -1
-            else:
-                postings.extend(got)
-                counts[key] = len(got)
+    for (key, label, _), res in zip(jobs, list(results)):
+        if res is None:
+            errors.append(f"{label}: still fetching at the {budget}s budget — skipped this run")
+            counts[key] = -1
+            continue
+        got, err = res
+        if err is not None:
+            errors.append(f"{label}: {err}")
+            counts[key] = -1
+        else:
+            postings.extend(got)
+            counts[key] = len(got)
     return postings, errors, counts
 
 
