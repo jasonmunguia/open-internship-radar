@@ -256,7 +256,9 @@ def watch_text(html):
 def watch_page(name, url):
     """Hash a program page; caller diffs the hash to detect cohort openings."""
     import hashlib
-    return WATCH_V + hashlib.sha1(watch_text(_get(url)).encode()).hexdigest()
+    # One 12s try, not three 20s ones: a page that is down now is read again in 30 minutes,
+    # and waiting on it is what pushed the poll past its billed minute.
+    return WATCH_V + hashlib.sha1(watch_text(_get(url, timeout=12, retries=1)).encode()).hexdigest()
 
 def watch_changed(old, new):
     """True only when both hashes are the current version and differ."""

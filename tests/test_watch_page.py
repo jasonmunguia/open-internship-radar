@@ -13,7 +13,7 @@ PAGE = ("<html><header><nav>News: ESCAPADE flyby article {age} ago</nav></header
 
 
 def _hash(monkeypatch, html):
-    monkeypatch.setattr(fetchers, "_get", lambda url: html)
+    monkeypatch.setattr(fetchers, "_get", lambda url, **_kw: html)
     return watch_page("n", "https://example.gov/")
 
 

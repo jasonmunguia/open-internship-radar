@@ -290,6 +290,19 @@ def main():
                     pass   # a torn line must never stop the poll
         seed_req_alert_keys(seen, _rows)
 
+    # The page watchers start FIRST and run underneath the source fetch. Run after it, they
+    # added 30s to every poll: a page that hangs or refuses (NGA, DIA, State) sat through
+    # three 20s tries while nothing else was happening (measured 2026-12-03, `watch 30`).
+    def _watch(w):
+        try:
+            return watch_page(w["name"], w["url"]), None
+        except Exception as ex:
+            return None, ex
+    _today = time.strftime("%Y-%m-%d", time.gmtime())
+    _pages = [w for w in sources.get("watch_pages", []) if watch_active(w, _today)]
+    _watch_pool = ThreadPoolExecutor(8)
+    _watch_futures = [_watch_pool.submit(_watch, w) for w in _pages]
+
     postings, errors, counts = fetch_all(sources)
     fetch_secs = time.time() - t0
     # Where the rest of the run went, printed with the totals: a slow stage that is not
@@ -402,15 +415,9 @@ def main():
     # fellowship page watchers: content change -> instant issue
     # Fetched concurrently (12s serial was a fifth of the 30-min poll's run time);
     # each page's result, or its exception, is handled in config order as before.
-    def _watch(w):
-        try:
-            return watch_page(w["name"], w["url"]), None
-        except Exception as ex:
-            return None, ex
-    _today = time.strftime("%Y-%m-%d", time.gmtime())
-    _pages = [w for w in sources.get("watch_pages", []) if watch_active(w, _today)]
-    with ThreadPoolExecutor(8) as ex:
-        _hashes = list(ex.map(_watch, _pages))
+    # (started before the source fetch, see _watch_pool above; collected here)
+    _hashes = [f.result() for f in _watch_futures]
+    _watch_pool.shutdown()
     for w, (h, err) in zip(_pages, _hashes):
         try:
             if err is not None:
