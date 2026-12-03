@@ -99,9 +99,36 @@ def slug_variants(company, current):
     return out
 
 
+# A portfolio board aggregates many companies; no single-company ATS can stand in for it.
+# Slug-guessing one did exactly that on 2026-08-12 (a16z -> the firm's own staff board,
+# Sequoia -> an unrelated benefits company, Lightspeed -> a 9-job robotics startup) and the
+# three portfolios went unread for four months. Consider boards are multi-tenant, so a dead
+# host is fixed by reading the same board id through another live Consider host.
+BOARD_ATS = {"consider", "getro"}
+CONSIDER_TRANSPORTS = ("jobs.contrary.com", "jobs.bvp.com", "jobs.firstround.com")
+# A slug guess that lands on a near-empty board is usually a different tenant's demo or test
+# board (Shield AI -> 'Copy of Avenger', Disney -> 'prospecting test'), not the company.
+MIN_REDISCOVERED_JOBS = 5
+
+
 def rediscover(company, current_ats, current_token):
     """Hunt the company's board across standard ATSes. -> (ats, token, count) or None."""
     from radar import fetchers
+    if current_ats in BOARD_ATS:
+        if current_ats != "consider":
+            return None
+        host, _, board = str(current_token).partition("|")
+        board = board or host
+        for transport in CONSIDER_TRANSPORTS:
+            if transport == host:
+                continue
+            try:
+                jobs = fetchers.fetch_consider(company, f"{transport}|{board}")
+                if jobs:
+                    return "consider", f'"{transport}|{board}"', len(jobs)
+            except (OSError, ValueError) as ex:     # URLError/timeouts are OSError
+                print(f"[rediscover] {company} via {transport}: {ex}")
+        return None
     platforms = [("greenhouse", fetchers.fetch_greenhouse), ("ashby", fetchers.fetch_ashby),
                  ("lever", fetchers.fetch_lever)]
     if getattr(fetchers, "fetch_smartrecruiters", None):
@@ -112,7 +139,7 @@ def rediscover(company, current_ats, current_token):
                 continue
             try:
                 jobs = fn(company, token)
-                if jobs:
+                if len(jobs) >= MIN_REDISCOVERED_JOBS:
                     return ats, token, len(jobs)
             except Exception:
                 pass

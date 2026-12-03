@@ -7,7 +7,7 @@
 # Radiant (Greenhouse board dark as of 2026-07-26 — recheck later). Those stay covered via job-list repos.
 ats:
   - {name: Palantir, ats: lever, token: palantir}
-  - {name: Shield AI, ats: lever, token: shieldai}
+  - {name: Shield AI, ats: ashby, token: shield}
   - {name: Anduril, ats: greenhouse, token: andurilindustries}
   - {name: Scale AI, ats: greenhouse, token: scaleai}
   - {name: Vannevar Labs, ats: greenhouse, token: vannevarlabs}
@@ -33,7 +33,7 @@ ats:
   - {name: Castelion, ats: manatal, token: castelion-corporation}
   - {name: 8VC portfolio, ats: getro, token: 1005}
   - {name: Lux portfolio, ats: getro, token: 103}
-  - {name: a16z portfolio, ats: a16z, token: andreessen-horowitz}
+  - {name: a16z portfolio, ats: consider, token: "jobs.contrary.com|andreessen-horowitz"}
   - {name: Amazon, ats: amazon, token: amazon}
   - {name: BCG, ats: bcg, token: bcg}
   - {name: Rippling, ats: rippling, token: rippling}
@@ -47,13 +47,13 @@ ats:
   - {name: BITKRAFT portfolio, ats: getro, token: "3095"}
   - {name: Accel portfolio, ats: getro, token: "8672"}
   - {name: Antler portfolio, ats: getro, token: "7715"}
-  - {name: Sequoia portfolio, ats: consider, token: "jobs.sequoiacap.com|sequoia-capital"}
-  - {name: Greylock portfolio, ats: consider, token: "jobs.greylock.com|greylock-partners"}
-  - {name: Kleiner Perkins portfolio, ats: consider, token: "jobs.kleinerperkins.com|kleiner-perkins"}
+  - {name: Sequoia portfolio, ats: consider, token: "jobs.contrary.com|sequoia-capital"}
+  - {name: Greylock portfolio, ats: consider, token: "jobs.contrary.com|greylock-partners"}
+  - {name: Kleiner Perkins portfolio, ats: consider, token: "jobs.contrary.com|kleiner-perkins"}
   - {name: Contrary portfolio, ats: consider, token: "jobs.contrary.com|contrary"}
-  - {name: Battery portfolio, ats: consider, token: "jobs.battery.com|battery-ventures"}
-  - {name: NEA portfolio, ats: consider, token: "careers.nea.com|nea"}
-  - {name: Lightspeed portfolio, ats: consider, token: "jobs.lsvp.com|lightspeed"}
+  - {name: Battery portfolio, ats: consider, token: "jobs.contrary.com|battery-ventures"}
+  - {name: NEA portfolio, ats: consider, token: "jobs.contrary.com|nea"}
+  - {name: Lightspeed portfolio, ats: consider, token: "jobs.contrary.com|lightspeed"}
   - {name: Bessemer portfolio, ats: consider, token: "jobs.bvp.com|bessemer-ventures"}
   - {name: a16z speedrun network, ats: speedrun, token: speedrun}
   # Expansion batch verified 2026-07-26 — space / robotics / defense / AI labs
@@ -104,7 +104,7 @@ ats:
   - {name: Susa Ventures portfolio, ats: getro, token: "386"}
   - {name: Founders Fund portfolio, ats: getro, token: "13095"}
   - {name: First Round portfolio, ats: consider, token: "jobs.firstround.com|first-round-capital"}
-  - {name: Initialized portfolio, ats: consider, token: "jobs.initialized.com|initialized"}
+  - {name: Initialized portfolio, ats: consider, token: "jobs.contrary.com|initialized"}
   - {name: Bain Capital Ventures portfolio, ats: consider, token: "jobs.baincapitalventures.com|bain-ventures"}
   # Household-name corporates verified 2026-07-26 (public JSON APIs — no scraping)
   # Walled (Apple/Google/Meta/Microsoft/Qualcomm/AMD/Cisco/Oracle/IBM/Goldman/JPM/Walmart/Citadel/Jane St/Two Sigma) stay covered via job-list repos

@@ -332,7 +332,7 @@ def _consider_session(host):
     opener = urllib.request.build_opener(
         urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
     req = urllib.request.Request(f"https://{host}/", headers=UA)
-    with opener.open(req, timeout=20) as r:
+    with opener.open(req, timeout=12) as r:
         page = r.read().decode("utf-8", "replace")
     m = re.search(r"""csrfToken["']?\s*[:=]\s*["']([^"']{6,120})""", page)
     if not m:
@@ -343,34 +343,61 @@ def fetch_consider(company, token):
     """Consider-platform board. token = 'host|board_id' (host omitted -> jobs.{slug}.com).
 
     host is pure TRANSPORT and board_id selects the tenant — the API is multi-tenant, so a
-    board whose own domain has left Consider is still reachable via any live Consider host."""
+    board whose own domain has left Consider is still reachable via any live Consider host.
+
+    Asks for the board's own Intern seniority, not the text "intern" (2026-12-03): text
+    search matches thousands of jobs in no useful order (NEA: 5,797, interns scattered
+    through it), so the old first-100 read got ~24 internships across seven boards where
+    the seniority filter returns 401 and drops none the text search found. Paged through
+    meta.sequence in case a board ever holds more than one page."""
     host, _, board_id = token.partition("|")
     if not board_id:
         board_id = host
+    try:
+        return _consider_interns(company, host, board_id)
+    except (TimeoutError, urllib.error.URLError) as e:
+        # A read stall raises TimeoutError; a connect/TLS stall arrives wrapped in URLError.
+        if not isinstance(getattr(e, "reason", e), TimeoutError) and "timed out" not in str(e):
+            raise
+        # The hosts stall now and then (one board in a few runs, 2026-12); one quick retry
+        # fits inside the poll's fetch budget where a single 30s wait used to eat all of it.
+        return _consider_interns(company, host, board_id)
+
+
+def _consider_interns(company, host, board_id, page_size=500, max_pages=4):
     opener, csrf = _consider_session(host)
-    req = urllib.request.Request(
-        f"https://{host}/api-boards/search-jobs",
-        data=json.dumps({"meta": {"size": 100},
-                         "board": {"id": board_id, "isParent": True},
-                         "query": {"promoteFeatured": True, "searchText": "intern"}}).encode(),
-        headers={"User-Agent": UA["User-Agent"], "Content-Type": "application/json",
-                 "Accept": "application/json", "x-csrf-token": csrf,
-                 "Origin": f"https://{host}", "Referer": f"https://{host}/"})
-    with opener.open(req, timeout=30) as r:
-        # A host that has migrated off Consider serves its SPA catch-all here: HTTP 200 with
-        # an HTML body, which json.loads reports as 'Expecting value: line 1 column 1'. Name
-        # the real fault instead — a wrong 200 must never look like a parse bug.
-        if "json" not in r.headers.get("Content-Type", ""):
-            raise ValueError(f"consider: {host} returned HTML, not JSON — host is no longer a "
-                             f"Consider board (use another Consider host as transport)")
-        raw = r.read().decode("utf-8", "replace")
-    data = json.loads(raw)
+    jobs, sequence = [], None
+    for _ in range(max_pages):
+        meta = {"size": page_size}
+        if sequence:
+            meta["sequence"] = sequence
+        req = urllib.request.Request(
+            f"https://{host}/api-boards/search-jobs",
+            data=json.dumps({"meta": meta,
+                             "board": {"id": board_id, "isParent": True},
+                             "query": {"promoteFeatured": True, "jobSeniority": ["intern"]}}).encode(),
+            headers={"User-Agent": UA["User-Agent"], "Content-Type": "application/json",
+                     "Accept": "application/json", "x-csrf-token": csrf,
+                     "Origin": f"https://{host}", "Referer": f"https://{host}/"})
+        with opener.open(req, timeout=12) as r:
+            # A host that has migrated off Consider serves its SPA catch-all here: HTTP 200 with
+            # an HTML body, which json.loads reports as 'Expecting value: line 1 column 1'. Name
+            # the real fault instead — a wrong 200 must never look like a parse bug.
+            if "json" not in r.headers.get("Content-Type", ""):
+                raise ValueError(f"consider: {host} returned HTML, not JSON — host is no longer a "
+                                 f"Consider board (use another Consider host as transport)")
+            data = json.loads(r.read().decode("utf-8", "replace"))
+        page = data.get("jobs", [])
+        jobs.extend(page)
+        sequence = (data.get("meta") or {}).get("sequence")
+        if not page or not sequence or len(jobs) >= data.get("total", 0):
+            break
     return [{"company": _pick(j, "companyName", "company", default=company),
              "title": _pick(j, "title", "name"),
              "location": str(_pick(j, "locations", "location")),
              "url": _pick(j, "applyUrl", "url", "jobUrl"),
              "posted_at": str(_pick(j, "createdAt", "publishedAt", "timeStamp"))[:10],
-             "department": "", "source": f"consider:{board_id}"} for j in data.get("jobs", [])]
+             "department": "", "source": f"consider:{board_id}"} for j in jobs]
 
 def fetch_a16z(company="a16z portfolio", token="jobs.a16z.com|andreessen-horowitz"):
     return fetch_consider(company, token)
