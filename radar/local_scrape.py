@@ -130,14 +130,13 @@ def main():
 
     # ---- Cloudflare-walled deadline trackers: alert on change (Scrapling gets 200 where plain GET 403s).
     # These are calendars, not job lists, so they're watched for edits rather than parsed into postings.
-    watch = {
-        "Consulting application deadlines (ManagementConsulted)":
-            "https://managementconsulted.com/consulting-application-deadlines/",
-    }
+    # The list lives in sources.yaml (`watch_pages_local`) beside the cloud's watch_pages.
+    watch = [(w["name"], w["url"], w.get("note", "")) for w in sources.get("watch_pages_local", [])]
+    print(f"local watch pages: {len(watch)}")
     try:
         from scrapling.fetchers import StealthyFetcher
         import re as _re
-        for name, url in watch.items():
+        for name, url, note in watch:
             try:
                 page = StealthyFetcher.fetch(url, headless=True, network_idle=True)
                 if page.status != 200:
@@ -155,11 +154,10 @@ def main():
                     # identity comes from settings, never a literal (cold-audit fix)
                     from radar.settings import SEND_AS, TO_ADDR
                     mailer.send(SEND_AS, TO_ADDR,
-                                f"📜Deadline page changed — {name}",
+                                f"📜Watched page changed — {name}",
                                 f"<p><b>{name}</b> changed since the last check.</p>"
                                 f"<p><a href='{url}'>{url}</a></p>"
-                                f"<p>Consulting cycles move fast and these are hard deadlines — "
-                                f"check what shifted.</p>")
+                                f"<p>{note}</p>")
                     print(f"[alert] {name} changed -> emailed")
             except Exception as ex:
                 print(f"[warn] watch {name}: {ex}")

@@ -185,11 +185,14 @@ newsletters:
 # Fellowship/talent-network pages — content-hash watch, instant issue on change
 watch_pages:
   - {name: "a16z speedrun alpha fellowship", url: "https://alpha.a16zspeedrun.com/"}
-  - {name: "a16z College Talent", url: "https://a16z.com/connect/college-talent/"}
+  # 2026-12-03: five of these had been failing every run. Each new address was read through
+  # watch_page before it was written here; a dead watch page watches nothing.
+  - {name: "a16z College Talent", url: "https://a16z.com/college-talent/"}
   - {name: "Neo Scholars", url: "https://neo.com/scholars"}
-  - {name: "Pear Fellows", url: "https://pear.vc/programs/dorm/fellows/"}
+  - {name: "Pear Fellows", url: "https://pear.vc/fellows/"}
   - {name: "Kleiner Perkins Fellows", url: "https://www.kleinerperkins.com/fellows/"}
-  - {name: "GC talent network", url: "https://jobs.generalcatalyst.com/talent-network"}
+  # GC talent network removed 2026-12-03: the page is gone (404; the board now shows a
+  # sign-up pop-up instead). GC's portfolio roles still arrive through its getro board.
 
   # IC / cleared agencies, added 2026-08-08. Deliberately watch_pages, not bespoke fetchers:
   # none of these publishes an API, they post to their own HTML with short hard windows
@@ -198,10 +201,17 @@ watch_pages:
   # federal coverage. All require US citizenship + clearance.
   - {name: CIA student programs, url: 'https://www.cia.gov/careers/student-programs/'}
   - {name: NSA student programs, url: 'https://www.intelligencecareers.gov/nsa'}
-  - {name: NGA student opportunities, url: 'https://www.nga.mil/careers/Student_Opportunities.html'}
-  - {name: DIA careers/internships, url: 'https://www.dia.mil/Careers-Internships/'}
+  # nga.mil no longer resolves and dia.mil refuses automated readers; both agencies post
+  # their student programs on intelligencecareers.gov, the same site NSA's entry reads.
+  - {name: NGA student opportunities, url: 'https://www.intelligencecareers.gov/nga/students-and-internships'}
+  - {name: DIA careers/internships, url: 'https://www.intelligencecareers.gov/dia/students-and-internships'}
   - {name: FBI Honors Internship, url: 'https://www.fbijobs.gov/students'}
   - {name: ODNI student opportunities, url: 'https://www.dni.gov/index.php/careers/student-opportunities'}
+# Pages that refuse GitHub's cloud runners (HTTP 403) but answer from your own machine.
+# Read once each morning by radar/local_scrape.py, which emails when the page text changes.
+watch_pages_local:
+  - {name: "Consulting application deadlines (ManagementConsulted)", url: "https://managementconsulted.com/consulting-application-deadlines/",
+     note: "Consulting cycles move fast and these are hard deadlines — check what shifted."}
 github_repos:
   - zapplyjobs/Internships-2027
   - SimplifyJobs/Summer2027-Internships
