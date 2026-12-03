@@ -206,6 +206,25 @@ def mark_alerted(p, seen, now):
     if rk:
         seen[rk] = now
 
+def relabel_board_rows(rows, seen, cache, hand_hosts=None):
+    """Rename board rows to the employer their apply link belongs to (tiers.host_employer),
+    in place; the old label is kept as `listed_as`. A row already seen under its old label
+    carries that `seen` stamp to its new id, so renaming never re-ingests it as new.
+    Returns how many rows were renamed."""
+    from radar.tiers import host_employer
+    n = 0
+    for r in rows:
+        emp = host_employer(r, cache, hand_hosts)
+        if not emp:
+            continue
+        old_id = pid(r)
+        r["listed_as"], r["company"] = r["company"], emp
+        if old_id in seen:
+            seen.setdefault(pid(r), seen[old_id])
+        n += 1
+    return n
+
+
 LATE_ALERT_DAYS = 7      # how far back a held role can still earn its alert (older = stale news)
 LATE_ALERT_CAP = 2       # per run: each costs a liveness probe + send inside the 60s budget
 
@@ -277,6 +296,12 @@ def main():
         print(f"[warn] {e}", file=sys.stderr)
     postings += discovered_postings()
 
+    from radar.tiers import load_cache as _load_tier_cache
+    _tier_cache = _load_tier_cache()
+    _hand_hosts = profile["scoring"].get("careers_hosts") or {}
+    print(f"[relabel] {relabel_board_rows(postings, seen, _tier_cache, _hand_hosts)} board "
+          f"postings renamed to the employer their apply link belongs to")
+
     refresh_funded()          # SEC Form D $60M+ radar, once/day
     funded = load_funded()    # rolling 120-day watchlist -> scorer promotes these companies
 
@@ -334,11 +359,12 @@ def main():
                     _late_rows.append(json.loads(line))
                 except json.JSONDecodeError:
                     pass
-        from radar.tiers import load_cache as _load_tier_cache
+        # Rows queued under an acquired startup's name before the rename existed.
+        relabel_board_rows(_late_rows, seen, _tier_cache, _hand_hosts)
         # One cache load for the whole pass: without it every row re-read the tier file and
         # the pass cost ~50s of the run's 60s budget (run 46795650410, 2026-12-02).
         _late = late_alert_candidates(_late_rows, seen, profile, funded, threshold, int(time.time()),
-                                      tier_cache=_load_tier_cache())
+                                      tier_cache=_tier_cache)
         print(f"[late-alert] {len(_late)} held roles now clear the bar (sending up to {LATE_ALERT_CAP})")
         for p, score, brief in _late[:LATE_ALERT_CAP]:
             seen["late:" + pid(p)] = int(time.time())
@@ -421,12 +447,13 @@ def main():
         _gates = profile["scoring"]["gate_patterns"]
         _excl = profile["scoring"].get("exclude_patterns", [])
         _relic_log = os.path.join(ROOT, "data", "dropped_relics.jsonl")
-        kept_rows, dropped_foreign, dropped_relic = [], 0, 0
+        kept_rows, dropped_foreign, dropped_relic, renamed = [], 0, 0, 0
         for line in open(QUEUE):
             try:
                 row = json.loads(line)
             except Exception:
                 continue
+            renamed += relabel_board_rows([row], seen, _tier_cache, _hand_hosts)
             if row.get("cluster") != "newsletter" and not is_us_location(
                     row.get("location", ""), row.get("department", "")):
                 dropped_foreign += 1
@@ -447,11 +474,12 @@ def main():
                         rl.write(json.dumps(row) + "\n")
                     continue
             kept_rows.append(json.dumps(row) + "\n")
-        if dropped_foreign or dropped_relic:
+        if dropped_foreign or dropped_relic or renamed:
             with open(QUEUE, "w") as q:
                 q.writelines(kept_rows)
             print(f"[self-heal] removed {dropped_foreign} non-US rows, "
-                  f"{dropped_relic} gate-relic rows (logged to dropped_relics.jsonl)")
+                  f"{dropped_relic} gate-relic rows (logged to dropped_relics.jsonl); "
+                  f"renamed {renamed} queued board rows to their real employer")
 
     # ---- pruning: keep seen/queue bounded to a 90-day window so the repo never bloats over years ----
     # Alert keys outlive posting keys: GitHub lists keep a role for months, so when its

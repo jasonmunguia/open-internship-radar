@@ -117,6 +117,15 @@ scoring:
   # so it alerts and ships while the lookup catches up. A company that WAS rated and came
   # out T4 stays T4.
   curated_sources: [apmlist]
+  # Careers hosts whose employer the radar cannot read off the host name itself. Used only
+  # to rename venture-board rows listed under an acquired startup's old name (IBM's roles
+  # arrive as "Instana", HPE's as "Nimble Storage"). Hosts like careers.ibm.com need no
+  # entry: a host label that IS a rated company's key resolves on its own.
+  careers_hosts:
+    careers.hpe.com: Hewlett Packard Enterprise
+    careers.moodys.com: "Moody's"
+    cox.wd1.myworkdayjobs.com: Cox Enterprises
+    ffive.wd5.myworkdayjobs.com: F5
   fresh_days: 28   # 4-week intake window (was 14). Rows never expire on age alone — the
                    # queue drops them only when tapped; see radar/queue_state.py.
   # EDIT THESE. They are hard gates, not preferences — anything failing them never scores.

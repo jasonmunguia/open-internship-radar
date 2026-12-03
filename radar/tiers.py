@@ -169,6 +169,55 @@ def explicit_parent(company):
     return None
 
 
+# Venture-portfolio boards list an ACQUIRED startup's openings under the startup's old
+# name while the apply link goes to the acquirer: IBM's PM interns arrived as "Instana",
+# Microsoft's as "Yammer" and "Swiftkey", HPE's as "Nimble Storage" (2026-12-01). Those
+# names never resolve to a rated company, so the roles sat unrated and silent.
+BOARD_SOURCES = ("getro:", "consider:", "speedrun")
+_HOST_NOISE = {"www", "careers", "career", "jobs", "job", "apply", "talent", "early", "students",
+               "university", "recruiting", "boards", "app", "en", "us"}
+_ATS_HOSTS = ("greenhouse.io", "lever.co", "ashbyhq.com", "workable.com", "jobright.ai",
+              "simplify.jobs", "smartrecruiters.com", "icims.com", "oraclecloud.com", "getro.com",
+              "linkedin.com", "eightfold.ai", "jobvite.com", "taleo.net", "successfactors.com",
+              "successfactors.eu", "bamboohr.com", "rippling.com", "gem.com", "ultipro.com",
+              "adp.com", "dayforcehcm.com", "breezy.hr", "applytojob.com", "recruitee.com",
+              "teamtailor.com", "pinpointhq.com", "wellfound.com", "avature.net", "workday.com",
+              "phenompeople.com", "brassring.com", "tal.net", "csod.com", "ycombinator.com")
+
+
+def host_employer(posting, cache, hand_hosts=None):
+    """The employer a board row's apply link actually belongs to, when that differs from the
+    row's label — or None. Board sources only. Nothing is guessed: the link's host must be
+    in the hand map (`scoring.careers_hosts`) or one of its labels must BE the key of a
+    company the cache has already rated T1-T3 (careers.ibm.com -> `ibm`). A host on a shared
+    ATS names no employer, except a Workday tenant, whose first label is the employer's."""
+    if not str(posting.get("source", "")).startswith(BOARD_SOURCES):
+        return None
+    from urllib.parse import urlparse
+    host = urlparse(posting.get("url") or "").netloc.lower().split(":")[0]
+    label = _key(posting.get("company", ""))
+    if not host or not label:
+        return None
+    name = (hand_hosts or {}).get(host)
+    if not name:
+        if host.endswith(("myworkdayjobs.com", "myworkdaysite.com")):
+            parts = [host.split(".")[0]]
+        elif any(host == a or host.endswith("." + a) for a in _ATS_HOSTS):
+            return None
+        else:
+            parts = [x for x in host.split(".")[:-1] if x not in _HOST_NOISE and len(x) > 2]
+        for part in parts:
+            hit = cache.get(part)
+            if hit and not hit.get("needs_resolution") and hit.get("band", 4) <= 3:
+                # cached display names carry list badges ("Hewlett Packard Enterprise ✓")
+                name = re.sub(r"[^\w&.,'() -]+", "", hit.get("company") or "").strip()
+                break
+    if not name:
+        return None
+    emp = _key(name)
+    return None if (emp in label or label in emp) else name
+
+
 def name_match(token, company_lower):
     """Token match with word boundaries, not bare substring. Bare `in` gave 60 false
     dream-tier hits in one queue: 'cia' lives inside Finan-CIA-l and Asso-CIA-tion,
