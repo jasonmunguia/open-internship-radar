@@ -14,7 +14,7 @@ UA = {"User-Agent": USER_AGENT}
 # never "extraction silently died" (test_feedback.py holds a positive control).
 _PAY_HOURLY = re.compile(
     r"(\$\d{1,3}(?:\.\d{2})?(?:\s*(?:[-–—~]|to)\s*\$?\d{1,3}(?:\.\d{2})?)?)\s*(?:/\s*|\bper\s+)(?:hr|hour)",
-    re.IGNORECASE)
+    re.I)
 _PAY_ANNUAL = re.compile(
     r"(\$\d{2,3},\d{3}(?:\s*(?:[-–—~]|to)\s*\$?\d{2,3},\d{3})?)")
 _PAY_K = re.compile(
@@ -110,11 +110,26 @@ def fetch_workday(company, token, search="intern", facets=None):
     offset = 0
     body = {"appliedFacets": dict(facets or {}), "limit": 20, "offset": 0, "searchText": search}
     by_facet = bool(facets)     # a configured filter is exact: page through it, no intern heuristics
+    hdrs = {"User-Agent": UA["User-Agent"], "Content-Type": "application/json", "Accept": "application/json"}
+    opener = None
     while offset < min(total, 600):
         body["offset"] = offset
-        data = json.loads(_post_hdr(url, body,
-                                    {"User-Agent": UA["User-Agent"], "Content-Type": "application/json",
-                                     "Accept": "application/json"}))
+        try:
+            raw = _post_hdr(url, body, hdrs, opener=opener) if opener else _post_hdr(url, body, hdrs)
+        except urllib.error.HTTPError as e:
+            # Cloudflare fronts some tenants (Home Depot, Intel; 2026-12-03) and 429s any POST
+            # lacking its __cf_bm cookie (`cf-mitigated: challenge`). The board-page GET sets
+            # that cookie even when it itself 429s: prime a jar once, then POST through it.
+            if e.code != 429 or opener:
+                raise
+            import http.cookiejar
+            opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+            try:
+                opener.open(urllib.request.Request(base, headers={"User-Agent": UA["User-Agent"]}), timeout=20).read()
+            except OSError:     # expected: the priming GET itself 429s; only its Set-Cookie matters
+                pass
+            raw = _post_hdr(url, body, hdrs, opener=opener)
+        data = json.loads(raw)
         jp = data.get("jobPostings", [])
         if not jp:
             break
@@ -273,9 +288,9 @@ def watch_active(w, today):
     start = w.get("active_from")
     return not start or str(start)[:10] <= today
 
-def _post_hdr(url, body, headers, timeout=20):
+def _post_hdr(url, body, headers, timeout=20, opener=None):
     req = urllib.request.Request(url, data=json.dumps(body).encode(), headers=headers)
-    with urllib.request.urlopen(req, timeout=timeout) as r:
+    with (opener.open if opener else urllib.request.urlopen)(req, timeout=timeout) as r:
         return r.read().decode("utf-8", "replace")
 
 def _pick(d, *keys, default=""):
@@ -309,16 +324,46 @@ def fetch_getro(company, collection_id):
             break
     return out
 
+def _consider_session(host):
+    """Consider gates /api-boards/* behind a session cookie + matching csrfToken; a bare POST
+    gets 412. Both come from one GET of the board root: cookie via the jar, token from the
+    inlined page state. Returns (opener, token) — reuse the opener so the cookie rides along."""
+    import http.cookiejar
+    opener = urllib.request.build_opener(
+        urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+    req = urllib.request.Request(f"https://{host}/", headers=UA)
+    with opener.open(req, timeout=20) as r:
+        page = r.read().decode("utf-8", "replace")
+    m = re.search(r"""csrfToken["']?\s*[:=]\s*["']([^"']{6,120})""", page)
+    if not m:
+        raise ValueError(f"consider: no csrfToken on https://{host}/ (board moved off Consider?)")
+    return opener, m.group(1)
+
 def fetch_consider(company, token):
-    """Consider-platform board. token = 'host|board_id' (host omitted -> jobs.{slug}.com)."""
+    """Consider-platform board. token = 'host|board_id' (host omitted -> jobs.{slug}.com).
+
+    host is pure TRANSPORT and board_id selects the tenant — the API is multi-tenant, so a
+    board whose own domain has left Consider is still reachable via any live Consider host."""
     host, _, board_id = token.partition("|")
     if not board_id:
         board_id = host
-    raw = _post_hdr(f"https://{host}/api-boards/search-jobs",
-                    {"meta": {"size": 100}, "board": {"id": board_id, "isParent": True},
-                     "query": {"promoteFeatured": True, "searchText": "intern"}},
-                    {"User-Agent": UA["User-Agent"], "Content-Type": "application/json",
-                     "Accept": "application/json"})
+    opener, csrf = _consider_session(host)
+    req = urllib.request.Request(
+        f"https://{host}/api-boards/search-jobs",
+        data=json.dumps({"meta": {"size": 100},
+                         "board": {"id": board_id, "isParent": True},
+                         "query": {"promoteFeatured": True, "searchText": "intern"}}).encode(),
+        headers={"User-Agent": UA["User-Agent"], "Content-Type": "application/json",
+                 "Accept": "application/json", "x-csrf-token": csrf,
+                 "Origin": f"https://{host}", "Referer": f"https://{host}/"})
+    with opener.open(req, timeout=30) as r:
+        # A host that has migrated off Consider serves its SPA catch-all here: HTTP 200 with
+        # an HTML body, which json.loads reports as 'Expecting value: line 1 column 1'. Name
+        # the real fault instead — a wrong 200 must never look like a parse bug.
+        if "json" not in r.headers.get("Content-Type", ""):
+            raise ValueError(f"consider: {host} returned HTML, not JSON — host is no longer a "
+                             f"Consider board (use another Consider host as transport)")
+        raw = r.read().decode("utf-8", "replace")
     data = json.loads(raw)
     return [{"company": _pick(j, "companyName", "company", default=company),
              "title": _pick(j, "title", "name"),
@@ -579,11 +624,14 @@ def fetch_microsoft(company="Microsoft"):
                f"&start={start}&sort_by=timestamp")
         data = None
         for attempt in range(2):
-            raw = _get(url)
             try:
-                data = json.loads(raw).get("data") or {}
+                data = json.loads(_get(url)).get("data") or {}
                 break
-            except ValueError:
+            except (ValueError, urllib.error.HTTPError) as e:
+                # The throttle also arrives as an HTTP 429 (2026-10-29: ~1 page in 3); before
+                # this caught it, one throttled page killed the whole fetch → source went dark.
+                if getattr(e, "code", 429) != 429:
+                    raise
                 if attempt == 0:
                     _t.sleep(8)
         if data is None:
