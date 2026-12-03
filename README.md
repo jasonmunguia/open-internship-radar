@@ -170,9 +170,35 @@ GitHub Actions (every 30 min, no laptop)    Your machine (daily + nightly)
                                                 └─ fetch JD text for every tapped row
 ```
 
+```
+APPLY ENGINE  (your browser + your Mac, on demand: one tap per posting)
+  extension popup ─▶ MV3 background worker ─▶ dedicated application window
+                          │                     ├─ DOM field engine: Workday, Greenhouse, Lever,
+                          │                     │  Ashby, SmartRecruiters adapters + a generic one
+                          │                     ├─ widget + section fillers (dropdowns, work history)
+                          │                     └─ CDP (Chrome DevTools Protocol), only to bind the file upload
+                          ▼
+  native-messaging controller (Node, stdio, no npm dependencies)
+   ├─ config/applicant.json + answer policy ─▶ identity, answer bank, disclosure choices
+   ├─ macOS Keychain ─▶ one password stem → a stored password per site and email track
+   ├─ resume ─▶ "file": your own 1-page PDF   |   "tailor": per-job JD-tailoring pipeline
+   ├─ question pre-fetch (Greenhouse/Ashby/Workable public data) + per-page resolver
+   ├─ Gmail via Composio (optional) ─▶ verification codes and links
+   └─ SQLite journal ─▶ every run, stage, and typed stop reason
+```
+
 **Deterministic spine, LLM at the joints.** Fetching, parsing, scoring, and delivery are plain
 code — same input, same output, debuggable, free. A model is invoked at exactly seven registered joints (`radar/joints.py` — enforced by
 `tests/test_joints.py`) where the alternative would be a heuristic that is wrong. Full reasoning in `METHODOLOGY.md` §2.
+
+**The radar finds the role; the Apply Engine applies to it.** They share no code and no state:
+the hand-off is you opening the posting and tapping the extension. The engine uses a model for
+four tasks only (resume selection, resume tailoring, drafting written answers from resume
+evidence, and resolving a question the bank cannot), all through `model-provider.js`, separate
+from the radar's seven joints. Design rules: nothing is invented (bank → policy → resume
+evidence, else the run stops and asks); a model failure stops the run rather than guessing;
+every stop is typed, explained, and saved as a structure-only page capture; the employer's final
+Submit is never clicked, so you review before anything goes out.
 
 ---
 

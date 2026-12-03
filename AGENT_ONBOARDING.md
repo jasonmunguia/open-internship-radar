@@ -40,6 +40,9 @@ failed; fix them before proceeding.
   (digest, scrape, nightly enrichment) — and why (a laptop is closed most of the time;
   the LLM rides a local subscription, not an API key).
 - What a broken run looks like in the log (`CLAUDE.md` → Failure signatures).
+- The Apply Engine (`apply-engine/`): extension + native helper, set up from
+  `apply-engine/README.md` → Quick start. Who applies lives in `apply-engine/config/applicant.json`;
+  answers in the policy file it points to. It stops at the review page; the human submits.
 
 ## Job 3 — guide the human, conversationally
 

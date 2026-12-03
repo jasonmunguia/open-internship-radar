@@ -7,8 +7,10 @@ Read `AGENT_ONBOARDING.md` instead if your job is setting this up for a person.
 
 ## What this system is
 A deterministic pipeline that finds early-career roles and emails three things: a
-pre-network heads-up, a daily apply queue, and instant alerts. A model is used at exactly
-SEVEN joints and nowhere else — `radar/joints.py` is the registry, the only door to the
+pre-network heads-up, a daily apply queue, and instant alerts, plus `apply-engine/`, a browser
+extension that applies to a posting on one tap (its own doctrine: `apply-engine/README.md`; its
+model calls go through `apply-engine/src/controller/model-provider.js`, not the joints). In the
+radar, a model is used at exactly SEVEN joints and nowhere else — `radar/joints.py` is the registry, the only door to the
 CLI, and the answer to "where does this system use judgment?". `tests/test_joints.py`
 fails the moment a model call appears outside it. (The registry earned its keep the day it
 was written: building it surfaced a fifth joint, `source_heal`, that every prose inventory

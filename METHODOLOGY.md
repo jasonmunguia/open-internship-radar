@@ -64,6 +64,35 @@ to a company, the returned slug is re-fetched and re-validated exactly like a gu
 
 ---
 
+### The third engine: applying
+
+Finding the role was never the slow part of an application; filling it in was. The Apply Engine
+is built on the same split as the radar: deterministic code does everything it can prove (field
+matching, widgets, uploads, read-back verification), and a model is called only where a rule would
+be wrong (picking and tailoring the resume, drafting a written answer from your own evidence,
+settling a question the answer bank does not cover).
+
+```
+APPLY ENGINE  (your browser + your Mac, on demand: one tap per posting)
+  extension popup ─▶ MV3 background worker ─▶ dedicated application window
+                          │                     ├─ DOM field engine: Workday, Greenhouse, Lever,
+                          │                     │  Ashby, SmartRecruiters adapters + a generic one
+                          │                     ├─ widget + section fillers (dropdowns, work history)
+                          │                     └─ CDP (Chrome DevTools Protocol), only to bind the file upload
+                          ▼
+  native-messaging controller (Node, stdio, no npm dependencies)
+   ├─ config/applicant.json + answer policy ─▶ identity, answer bank, disclosure choices
+   ├─ macOS Keychain ─▶ one password stem → a stored password per site and email track
+   ├─ resume ─▶ "file": your own 1-page PDF   |   "tailor": per-job JD-tailoring pipeline
+   ├─ question pre-fetch (Greenhouse/Ashby/Workable public data) + per-page resolver
+   ├─ Gmail via Composio (optional) ─▶ verification codes and links
+   └─ SQLite journal ─▶ every run, stage, and typed stop reason
+```
+
+Three rules make it safe to put your name on: answers come only from your bank, your policy, or
+your resume evidence; anything else stops the run and asks you; and the employer's final Submit is
+never clicked, so every application ends on a review page you approve.
+
 ## 3. When to reach for Scrapling vs a paid API vs a model
 
 This one cost us real money-shaped mistakes, so the rule is blunt:
