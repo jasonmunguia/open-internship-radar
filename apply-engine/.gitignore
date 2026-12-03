@@ -1,0 +1,7 @@
+node_modules/
+.DS_Store
+npm-debug.log*
+__pycache__/
+*.pyc
+# Who is applying: personal, never committed. Copy config/applicant.example.json.
+config/applicant.json

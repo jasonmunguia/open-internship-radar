@@ -29,7 +29,7 @@ itself**, Gmail files self-sends under Sent with no INBOX label and you will nev
 
 ## 4. Cloud polling
 Push to a PRIVATE GitHub repo (your click/application history lives in it).
-`.github/workflows/poll.yml` runs every 2h on Actions. The default `GITHUB_TOKEN` is
+`.github/workflows/poll.yml` runs every 30 minutes on Actions. The default `GITHUB_TOKEN` is
 enough for polling + issue-relay alerts; for CLEAN-SUBJECT alert emails add three repo
 secrets: `GMAIL_APP_PASSWORD`, `GMAIL_SENDER`, `ALERT_TO`.
 

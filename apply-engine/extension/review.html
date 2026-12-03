@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Application Review</title>
+    <link rel="stylesheet" href="review.css">
+  </head>
+  <body>
+    <main>
+      <header>
+        <p class="eyebrow">INTERNSHIP APPLY ENGINE</p>
+        <h1>Application ready for your review</h1>
+        <p id="review-status" class="status" aria-live="polite">Loading verified evidence…</p>
+      </header>
+      <section class="grid" aria-label="Verified application evidence">
+        <article>
+          <h2>Job</h2>
+          <dl>
+            <div><dt>Employer</dt><dd id="employer">—</dd></div>
+            <div><dt>Role</dt><dd id="role">—</dd></div>
+            <div><dt>Requisition</dt><dd id="requisition">—</dd></div>
+            <div><dt>ATS</dt><dd id="adapter">—</dd></div>
+          </dl>
+        </article>
+        <article>
+          <h2>Identity and files</h2>
+          <dl>
+            <div><dt>Identity</dt><dd id="identity">—</dd></div>
+            <div><dt>Resume</dt><dd id="resume">—</dd></div>
+            <div><dt>Transcript</dt><dd id="transcript">—</dd></div>
+          </dl>
+        </article>
+        <article>
+          <h2>Form proof</h2>
+          <dl>
+            <div><dt>State</dt><dd id="state">—</dd></div>
+            <div><dt>Residual fields</dt><dd id="residuals">—</dd></div>
+            <div><dt>Final action</dt><dd id="finalAction">—</dd></div>
+            <div><dt>Captured</dt><dd id="createdAt">—</dd></div>
+          </dl>
+        </article>
+        <article>
+          <h2>Tailored resume</h2>
+          <dl>
+            <div><dt>SHIP</dt><dd id="tailoringShip">—</dd></div>
+            <div><dt>Gaps</dt><dd id="tailoringGaps">—</dd></div>
+            <div><dt>Gates</dt><dd id="tailoringGates">—</dd></div>
+          </dl>
+        </article>
+        <article>
+          <h2>Pre-fetched form questions</h2>
+          <p id="questionsSummary">—</p>
+          <ul id="prefetched-questions"></ul>
+        </article>
+        <article>
+          <h2>Verified fields</h2>
+          <ul id="verified-fields"></ul>
+        </article>
+      </section>
+      <p class="boundary">The extension has not clicked Submit. Switch to the employer application tab, verify the visible form, and submit it yourself during calibration.</p>
+    </main>
+    <script type="module" src="review.js"></script>
+  </body>
+</html>

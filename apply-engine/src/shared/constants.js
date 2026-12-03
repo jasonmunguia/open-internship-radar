@@ -1,0 +1,36 @@
+export const EMAIL_TRACKS = Object.freeze(["edu", "personal"]);
+
+export const RUN_STATES = Object.freeze({
+  QUEUED: "queued",
+  PREFLIGHTED: "preflighted",
+  ACCOUNT_READY: "account_ready",
+  RESUME_READY: "resume_ready",
+  FILLING: "filling",
+  VERIFYING: "verifying",
+  READY_FOR_USER_SUBMIT: "ready_for_user_submit",
+  USER_SUBMITTING: "user_submitting",
+  SUBMITTED: "submitted",
+  RECEIPT_CONFIRMED: "receipt_confirmed",
+  EXCEPTION: "exception",
+  RECONCILIATION_REQUIRED: "reconciliation_required"
+});
+
+export const MESSAGE_TYPES = Object.freeze({
+  PING: "PING",
+  PREPARE_PAGE: "PREPARE_PAGE",
+  SAVE_PAGE_RESULT: "SAVE_PAGE_RESULT",
+  GET_PASSWORD: "GET_PASSWORD",
+  GET_VERIFICATION: "GET_VERIFICATION",
+  GET_RECEIPT: "GET_RECEIPT",
+  BIND_APPLICATION_TARGET: "BIND_APPLICATION_TARGET",
+  READY_FOR_REVIEW: "READY_FOR_REVIEW",
+  OBSERVE_SUBMISSION: "OBSERVE_SUBMISSION",
+  START_RUN: "START_RUN",
+  STOP_RUN: "STOP_RUN",
+  GET_RUN_STATUS: "GET_RUN_STATUS",
+  RUN_STATUS: "RUN_STATUS",
+  RECORD_PAGE: "RECORD_PAGE",
+  RECORD_FAILURE: "RECORD_FAILURE",
+  RESOLVE_QUESTIONS: "RESOLVE_QUESTIONS",
+  WARM_RESUME: "WARM_RESUME"
+});

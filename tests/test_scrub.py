@@ -24,9 +24,15 @@ _TOKENS = re.compile("|".join([
     "jason" + "munguia", "munguiaj" + "2017", "g\\." + "ucla\\.edu", "ucla\\.edu",
     "jasonm@" + "synphony", "synphony\\.co", "schematic\\.so", "oriane\\.ai",
     "\\b" + "UCLA" + "\\b", "class of " + "2028",
+    # apply-engine/ joined the twin 2026-12-02: the author's employers, school and paths
+    # appear there as synthetic test inputs, so the scrub maps them and this guards it.
+    "mung" + "uia", "syn" + "phony", "sche" + "matic", "ori" + "ane",
+    "\\b" + "ely" + "tra" + "\\b", "\\b" + "bru" + "in" + "\\b",
+    "/Users/" + "(?!YOURNAME\\b|<|example/)", "com\\.jason\\.",
 ]), re.I)
 
-_SHIP_EXT = (".py", ".md", ".sh", ".js", ".json", ".yaml", ".yml", ".example", ".txt")
+_SHIP_EXT = (".py", ".md", ".sh", ".js", ".mjs", ".json", ".yaml", ".yml", ".example", ".txt",
+             ".html", ".css", ".sql", ".template", ".command", ".tex", ".gitignore")
 _SKIP_DIRS = {".git", "__pycache__", "node_modules", ".vercel"}
 _SELF = os.path.abspath(__file__)
 

@@ -1,0 +1,71 @@
+{
+  "fileNamePrefix": "Alex_Applicant",
+  "tracks": {
+    "edu": {
+      "resumeEmail": "alex@university.edu",
+      "identityEmails": [
+        "alex@university.edu",
+        "alex@alt.university.edu"
+      ]
+    },
+    "personal": {
+      "resumeEmail": "alex.applicant@example.com",
+      "identityEmails": [
+        "alex.applicant@example.com"
+      ]
+    }
+  },
+  "eduEmailPattern": "@(?:alt\\.)?university\\.edu$",
+  "resumeOrgs": {
+    "experience": [
+      "ACME",
+      "GLBX",
+      "INIT",
+      "HOOL"
+    ],
+    "projects": [
+      "STAND-RADAR",
+      "STAND-SIDE",
+      "CLUB",
+      "SOCY"
+    ]
+  },
+  "organizationAliases": [
+    [
+      "acme",
+      "acme"
+    ],
+    [
+      "globex",
+      "globex"
+    ],
+    [
+      "initech",
+      "initech"
+    ],
+    [
+      "hooli",
+      "hooli"
+    ],
+    [
+      "kiva",
+      "kiva"
+    ],
+    [
+      "campus microfinance",
+      "kiva"
+    ]
+  ],
+  "paths": {
+    "answerPolicy": "~/.internship-apply/answers.json",
+    "transcript": "~/.internship-apply/transcript.pdf"
+  },
+  "resume": {
+    "mode": "file",
+    "graduationYear": 2028,
+    "files": {
+      "edu": "~/.internship-apply/resume.pdf",
+      "personal": "~/.internship-apply/resume.pdf"
+    }
+  }
+}

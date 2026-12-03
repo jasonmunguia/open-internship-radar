@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en" data-fixture="generic-application" data-fixture-version="1">
+  <head>
+    <meta charset="utf-8">
+    <meta name="fixture-purpose" content="deterministic-form-engine">
+    <title>Synthetic internship application</title>
+  </head>
+  <body data-purpose="deterministic-form-engine">
+    <main>
+      <form aria-label="Synthetic application fixture">
+        <label for="first-name">Legal first name</label>
+        <input id="first-name" name="candidate[first_name]" autocomplete="given-name" required>
+
+        <label for="state">State / Province</label>
+        <select id="state" name="candidate[state]" required>
+          <option value="">Select</option>
+          <option>California</option>
+          <option>Nevada</option>
+        </select>
+
+        <fieldset>
+          <legend>Are you willing to relocate?</legend>
+          <label><input type="radio" name="relocate" value="yes" required> Yes</label>
+          <label><input type="radio" name="relocate" value="no" required> No</label>
+        </fieldset>
+
+        <label for="resume">Upload resume</label>
+        <input id="resume" type="file" accept=".pdf" required>
+
+        <label hidden for="trap">Leave this blank</label>
+        <input id="trap" name="candidate_honeypot" hidden>
+
+        <button type="button">Save and Continue</button>
+        <button type="submit">Submit application</button>
+      </form>
+    </main>
+  </body>
+</html>

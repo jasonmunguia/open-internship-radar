@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Internship Apply Engine</title>
+    <link rel="stylesheet" href="popup.css">
+  </head>
+  <body>
+    <main aria-labelledby="title">
+      <header>
+        <p class="eyebrow">INTERNSHIP APPLY ENGINE</p>
+        <h1 id="title">Start a reviewable run</h1>
+      </header>
+      <section id="progress" class="progress" role="status" aria-live="polite" data-active="false" data-tone="idle">
+        <span id="activity-indicator" class="activity-indicator" aria-hidden="true"></span>
+        <span class="progress-copy">
+          <span class="progress-label">STATUS</span>
+          <strong id="stage">Ready</strong>
+        </span>
+      </section>
+      <p id="availability" class="availability" aria-live="polite"></p>
+      <section class="actions" aria-label="Choose application identity">
+        <button class="apply-button" type="button" data-track="edu" disabled>EDU APPLY</button>
+        <button class="apply-button" type="button" data-track="personal" disabled>PERSONAL APPLY</button>
+      </section>
+      <section class="actions" aria-label="Record a manual application">
+        <button id="record" class="record-button" type="button">RECORD MY APPLICATION</button>
+      </section>
+      <section class="status" aria-label="Application run status">
+        <dl>
+          <div><dt>PAGE</dt><dd id="host">No active application page</dd></div>
+          <div><dt>TRACK</dt><dd id="track">Not selected</dd></div>
+          <div><dt>STATE</dt><dd id="state">idle</dd></div>
+          <div><dt>RESUME</dt><dd id="resume">Not prepared</dd></div>
+          <div><dt>VERIFIED FIELDS</dt><dd id="verified-fields">0</dd></div>
+          <div><dt>EXCEPTION</dt><dd id="exception">None</dd></div>
+        </dl>
+      </section>
+    </main>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

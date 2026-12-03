@@ -1,0 +1,7 @@
+{
+  "name": "com.internship_radar.apply",
+  "description": "Original local internship application controller",
+  "path": "{{HOST_PATH}}",
+  "type": "stdio",
+  "allowed_origins": ["chrome-extension://{{EXTENSION_ID}}/"]
+}

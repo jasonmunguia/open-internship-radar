@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "Internship Apply Engine",
+  "version": "0.1.0",
+  "description": "Starts a reviewable internship application run for the selected page.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAvlnw6GFipfy8Ijap0Yn0ZBjSsuyQgjFQsZnoWdehOLM890356VVIY28NM8qOpDdmZUcz2hyMQUtS6X381P+nFbb9uCM52vKLiqkLQwlZXJYgjfGubBkn3rwJhSfVaAvBS7vK4XXYX8QmB3TVd4luNu9OB1z7yNr+yVnV85dc+5yyfSUcMZ/LI/Iwx6NravdlsY6eGcQ1srRtLpXGw+RhJxSd+T2rF/gOcFywSdLR8JBM/POjYb4orZ/bKP90SvaGtD9BDc6ikQYnP9e1riDI+uMR0IrGQwSfFcLDDChvdzdfhae2TT6BcUrhglits93n2j7RU7G6ZDiOthMgzQVPwQIDAQAB",
+  "action": {
+    "default_title": "Internship Apply Engine",
+    "default_popup": "popup.html"
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "permissions": [
+    "activeTab",
+    "tabs",
+    "windows",
+    "storage",
+    "scripting",
+    "nativeMessaging",
+    "debugger",
+    "notifications"
+  ],
+  "host_permissions": [
+    "https://*/*"
+  ]
+}

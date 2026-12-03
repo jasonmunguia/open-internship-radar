@@ -1,0 +1,20 @@
+:root { color-scheme: light; font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+body { margin: 0; background: #f3f6fa; color: #10233e; }
+main { margin: 0 auto; max-width: 1040px; padding: 40px 28px 56px; }
+header { border-bottom: 1px solid #ccd8e5; margin-bottom: 22px; padding-bottom: 18px; }
+.eyebrow { color: #42617f; font-size: 11px; font-weight: 800; letter-spacing: .14em; margin: 0 0 8px; }
+h1 { font-size: 30px; letter-spacing: -.035em; margin: 0; }
+.status { color: #42556b; margin: 10px 0 0; }
+.grid { display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+article { background: #fff; border: 1px solid #d7e0ea; border-radius: 10px; box-shadow: 0 4px 16px rgb(28 58 90 / 6%); padding: 18px; }
+h2 { font-size: 14px; letter-spacing: .02em; margin: 0 0 14px; text-transform: uppercase; }
+dl { display: grid; gap: 10px; margin: 0; }
+dl div { display: grid; gap: 12px; grid-template-columns: 110px minmax(0, 1fr); }
+dt { color: #62758a; font-size: 12px; font-weight: 700; }
+dd { font-size: 13px; margin: 0; overflow-wrap: anywhere; }
+ul { column-count: 2; font-size: 13px; line-height: 1.7; margin: 0; padding-left: 20px; }
+.boundary { background: #fff6df; border: 1px solid #efcf83; border-radius: 8px; color: #68490d; font-size: 13px; font-weight: 650; margin: 18px 0 0; padding: 14px 16px; }
+@media (max-width: 720px) { .grid { grid-template-columns: 1fr; } ul { column-count: 1; } }
+#prefetched-questions { column-count: 1; }
+#prefetched-questions li[data-source="drafted"] { color: #7a4b00; }
+#prefetched-questions li[data-source="unanswered"] { color: #9b1c1c; font-weight: 650; }

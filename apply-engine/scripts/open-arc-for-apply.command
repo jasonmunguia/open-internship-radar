@@ -1,0 +1,17 @@
+#!/bin/zsh
+# Reopen Arc with the Apply Engine's launch settings. Double-click in Finder.
+#  --remote-debugging-port=9223   lets Claude Code watch and drive extension runs from the terminal
+#  --disable-background-timer-throttling / --disable-backgrounding-occluded-windows /
+#  --disable-renderer-backgrounding   keep an application window working at full speed while it
+#                                     sits behind other windows (belt-and-braces: the extension's
+#                                     own waits already survive throttling)
+# Arc reads launch flags only when it starts, so a running Arc is asked to quit first; your tabs
+# and spaces come back on relaunch.
+FLAGS=(--remote-debugging-port=9223 --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-renderer-backgrounding)
+if pgrep -xq Arc; then
+  answer=$(osascript -e 'button returned of (display dialog "Quit and reopen Arc with Apply Engine settings? Your tabs come back." buttons {"Cancel", "Reopen Arc"} default button "Reopen Arc")' 2>/dev/null)
+  [[ "$answer" == "Reopen Arc" ]] || exit 0
+  osascript -e 'tell application "Arc" to quit'
+  for i in {1..40}; do pgrep -xq Arc || break; sleep 0.5; done
+fi
+open -a Arc --args "${FLAGS[@]}"

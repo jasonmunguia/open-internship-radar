@@ -1,0 +1,109 @@
+{
+  "identity": {
+    "first_name": "Ada",
+    "last_name": "Example",
+    "emails": {
+      "edu": "ada@university.example",
+      "personal": "ada@example.test"
+    },
+    "mailing_address": {
+      "street": "1 Test Way",
+      "city": "Los Angeles",
+      "state": "California",
+      "postal_code": "90001",
+      "country": "United States"
+    },
+    "phone": {
+      "device_type": "Mobile",
+      "country_code": "+1",
+      "country": "United States",
+      "number": "2025550143"
+    },
+    "birthdate": "2001-02-03",
+    "age_at_least_18": "Yes",
+    "profiles": {
+      "linkedin": "https://www.linkedin.com/in/synthetic-applicant",
+      "github": "https://github.com/synthetic-applicant",
+      "portfolio": "https://portfolio.example.test"
+    }
+  },
+  "education": {
+    "institution": "Example University",
+    "aliases": ["EU"],
+    "start_date": "2024-09-23",
+    "degree": "Bachelor of Arts",
+    "major": "Business Economics",
+    "major_fallback": "Economics",
+    "application_end_date_variants": ["2027-06-12", "2028-06-12"],
+    "major_search_term": "Economics",
+    "major_selection_order": ["Business Economics", "Economics"],
+    "full_time_enrolled_at_us_accredited_institution": "Yes",
+    "enrolled_full_time_semester_after_internship": "No",
+    "rising_class_status": "Senior",
+    "anticipated_degree_post_graduation": "Bachelor of Arts"
+  },
+  "disclosure_answer_policies": {
+    "disability": "I do not wish to answer",
+    "veteran_status": "I do not wish to self-identify",
+    "ethnicity_preferred": "Decline to self-identify",
+    "sex": "Prefer not to say"
+  },
+  "mobility": {
+    "willing_to_relocate": "Yes",
+    "scope": "Any location"
+  },
+  "recruiting_contacts": {
+    "sms_about_application_and_future_opportunities": "No",
+    "emails_about_future_opportunities_and_company_news": "No"
+  },
+  "company_and_legal_history": {
+    "previously_worked_for_employer_or_affiliate_or_as_contractor": "No",
+    "relatives_employed_by_employer_or_holding_pending_offers": "No",
+    "signed_non_compete_non_solicitation_confidentiality_or_similar_agreement": "No",
+    "worked_for_or_with_government_entity_within_past_two_years": "No",
+    "relatives_or_existing_friends_employed_or_contracted": "No"
+  },
+  "compensation": {
+    "currency": "USD",
+    "salary_requirement_rule": "Use published range when available"
+  },
+  "credentials": { "storage": "secure store" },
+  "attachments": {
+    "transcript": {
+      "path": "/tmp/transcript.pdf",
+      "label": "Transcript.pdf",
+      "rule": "Attach when requested"
+    }
+  },
+  "submission_preferences": {
+    "requested_email_tracks": ["edu", "personal"],
+    "application_order": { "first": "edu", "second": "personal" },
+    "initial_final_review_required": true
+  },
+  "unresolved": [
+    "employer_source",
+    "earliest_start_date",
+    "written_responses"
+  ],
+  "work_eligibility": {
+    "legally_authorized_to_work_in_united_states": "Yes",
+    "requires_current_or_future_employment_sponsorship": "No"
+  },
+  "internship_availability": {
+    "can_complete_10_to_12_weeks_between_may_and_august": "Yes",
+    "gpa_at_least_2_8": "No"
+  },
+  "languages": [
+    {
+      "language": "Esperanto",
+      "fluent": "Yes"
+    }
+  ],
+  "observed_application_choices": {
+    "earliest_possible_start_date": "2030-01-01",
+    "expected_compensation_text": "SYNTHETIC-SCOPED-ONLY",
+    "gilead_source_path": [
+      "SYNTHETIC-REFERRAL"
+    ]
+  }
+}

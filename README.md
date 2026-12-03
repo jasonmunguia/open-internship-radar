@@ -2,6 +2,19 @@
 
 I **HATED** wasting time **MANUALLY** searching for the best jobs (match) to apply for, specifically **WHEN** (timing), and then **HOW** to land them (network)... so I built it for myself (<ins>and now you ;)</ins>).
 
+**Find the right roles. Know the moment they open. Apply with one click.**
+
+An always-on job radar plus an auto-apply browser extension, both running on your own machine and
+your own accounts. The radar polls ~170 sources (`config/sources.yaml`) every 30 minutes, keeps
+only roles that pass your role-family, company-tier, and liveness gates, and emails you. The
+extension takes it from there.
+
+| | What it does |
+|---|---|
+| 📡 **Radar** | Three emails: a heads-up *before* postings go live, a daily apply queue you work to zero, and instant alerts within the hour |
+| ⚡ **Apply Engine** | A browser extension that auto-applies to any role for you, with one click |
+| 🔑 **BYOK** | Your LLM subscription, your inbox, your resume. No vendor account, no per-token bill, nothing of yours in the repo |
+
 ### Your inbox
 
 Three emails, and only three: a pre-network heads-up before postings go live, the daily
@@ -9,10 +22,25 @@ apply queue, and instant alerts for anything urgent.
 
 ![The three radar emails in a Gmail inbox](docs/inbox.png)
 
-An always-on job radar you run yourself. It polls ~170 sources (config/sources.yaml — 171 today) every two hours, scores what it
-finds against role families and company caliber, and emails you three things: **what opens soon**
-(so you can network before the posting exists), **what is open now** (as a queue you work to zero,
-not a feed you skim), and **anything urgent, within the hour**.
+### One click, applied
+
+Open any posting, tap **Apply** in the extension, and it does the rest: launches the application,
+creates or signs in to the account, fills every field from your profile and answer bank, writes the
+short-answer questions from your own resume evidence, tailors your resume to the job and attaches
+it, and walks every page of the form. Workday, Greenhouse, Lever, Ashby, and SmartRecruiters each
+get a dedicated adapter; everything else gets a generic one.
+
+It is built to be trusted with your name on it:
+
+- **Nothing invented.** Answers come from your answer bank, your policy file, or your resume
+  evidence. A question only you can answer stops and asks you instead of guessing.
+- **You see it before they do.** A review page lists every answer and where it came from (bank,
+  policy, drafted, unanswered) before the application goes out.
+- **CAPTCHAs pause, not fail.** The run waits for you to solve it, then picks up where it left off.
+- **Every stop is explained.** Plain-English stop reasons, a desktop notification, and a saved
+  structure-only capture of the page so the next run handles it.
+
+Setup is in [`apply-engine/README.md`](apply-engine/README.md).
 
 Built by [Jason Munguia](https://github.com/jasonmunguia). Apache-2.0 — free to use, fork and build on, **with credit**.
 
@@ -161,6 +189,9 @@ Follow [`SETUP.md`](SETUP.md). The short version:
 5. Push to GitHub; Actions starts polling
 6. Install the launchd/cron jobs from `docs/`
 7. Optional: deploy `api/a.js` to Vercel for tap-to-clear links
+8. Apply Engine: `cp apply-engine/config/applicant.example.json apply-engine/config/applicant.json`,
+   fill it in, load `apply-engine/extension/` as an unpacked extension, and install the native
+   helper — full steps in [`apply-engine/README.md`](apply-engine/README.md)
 
 ### Bring your own keys
 

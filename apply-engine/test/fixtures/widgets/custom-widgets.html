@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en" data-fixture="custom-widgets" data-fixture-version="1">
+<head><meta charset="utf-8"><title>Synthetic custom widgets</title>
+<style>.hidden{display:none}</style></head>
+<body>
+<form id="f">
+  <!-- react-select shape (Greenhouse) -->
+  <label id="sponsor-label" for="sponsor">Will you require sponsorship for employment visa status now or in the future?<span aria-hidden="true">*</span></label>
+  <div class="control" data-widget="rs">
+    <div class="vc">
+      <div id="react-select-sponsor-placeholder">Select...</div>
+      <div data-value=""><input id="sponsor" role="combobox" type="text" aria-autocomplete="list" aria-haspopup="true" aria-expanded="false" aria-labelledby="sponsor-label" aria-required="true" aria-describedby="react-select-sponsor-placeholder"></div>
+    </div>
+    <div><button type="button" aria-label="Toggle flyout" tabindex="-1"></button></div>
+  </div>
+
+  <label id="school-label" for="school--0">School<span aria-hidden="true">*</span></label>
+  <div class="control" data-widget="rs" data-async="1">
+    <div class="vc">
+      <div id="react-select-school--0-placeholder">Select...</div>
+      <div data-value=""><input id="school--0" role="combobox" type="text" aria-autocomplete="list" aria-haspopup="true" aria-expanded="false" aria-labelledby="school-label" aria-required="true" aria-describedby="react-select-school--0-placeholder"></div>
+    </div>
+    <div><button type="button" aria-label="Toggle flyout" tabindex="-1"></button></div>
+  </div>
+
+  <!-- Workday popup-button select -->
+  <div data-automation-id="formField-degree">
+    <label for="education-1--degree">Degree<span aria-hidden="true">*</span></label>
+    <button type="button" aria-haspopup="listbox" aria-expanded="false" id="education-1--degree" name="degree" aria-label="Degree Select One Required">Select One</button>
+    <input type="text" class="hidden" name="degree-value">
+  </div>
+
+  <!-- Workday multiselect prompt -->
+  <div data-automation-id="formField-source">
+    <label for="source--source">How Did You Hear About Us?<span aria-hidden="true">*</span></label>
+    <div data-automation-id="multiSelectContainer" data-uxi-widget-type="multiselect">
+      <ul role="listbox" data-automation-id="selectedItemList"></ul>
+      <div data-automation-id="multiselectInputContainer"><input id="source--source" placeholder="Search" data-uxi-widget-type="selectinput" type="text"></div>
+    </div>
+  </div>
+
+  <!-- Workday date spinbuttons -->
+  <div data-automation-id="formField-startDate" role="group" aria-labelledby="sd-label"><span id="sd-label">From</span>
+    <input role="spinbutton" data-automation-id="dateSectionMonth-input" aria-label="Month" aria-valuemin="1" aria-valuemax="12" id="we-1--startDate-dateSectionMonth-input">
+    <input role="spinbutton" data-automation-id="dateSectionYear-input" aria-label="Year" aria-valuemin="1" aria-valuemax="9999" id="we-1--startDate-dateSectionYear-input">
+  </div>
+
+  <!-- ARIA checkbox -->
+  <div role="checkbox" aria-checked="false" id="consent" tabindex="0" aria-label="I agree to the terms">I agree to the terms</div>
+  <button type="button">Save and Continue</button>
+</form>
+<script>
+(() => {
+  const RS_OPTIONS = { sponsor: ["Yes", "No"], "school--0": null };
+  const SCHOOLS = ["Example State University", "University of California - Berkeley", "University of Southern California", "Loyola Marymount University", "California State University - Los Angeles"];
+  for (const input of document.querySelectorAll("input[role=combobox]")) {
+    const control = input.closest(".control");
+    const vc = control.querySelector(".vc");
+    let listbox = null;
+    const close = () => { listbox?.remove(); listbox = null; input.setAttribute("aria-expanded", "false"); input.removeAttribute("aria-controls"); };
+    const render = (items) => {
+      if (!listbox) { listbox = document.createElement("div"); listbox.id = `react-select-${input.id}-listbox`; listbox.setAttribute("role", "listbox"); control.after(listbox); input.setAttribute("aria-controls", listbox.id); input.setAttribute("aria-expanded", "true"); }
+      listbox.innerHTML = "";
+      items.forEach((label, index) => { const option = document.createElement("div"); option.setAttribute("role", "option"); option.id = `react-select-${input.id}-option-${index}`; option.tabIndex = -1; option.textContent = label;
+        option.addEventListener("click", () => { select(label); }); listbox.append(option); });
+    };
+    const select = (label) => {
+      [...vc.children].filter(c => !c.querySelector("input") && !/placeholder/.test(c.id)).forEach(c => c.remove());
+      vc.querySelector(`#react-select-${input.id}-placeholder`)?.remove();
+      const value = document.createElement("div"); value.textContent = label; vc.prepend(value); input.value = ""; close();
+    };
+    const open = () => {
+      if (RS_OPTIONS[input.id]) render(RS_OPTIONS[input.id]);
+      else render(["Loading..."]);
+    };
+    control.addEventListener("mousedown", open);
+    input.addEventListener("input", () => {
+      if (!control.dataset.async) return;
+      render(["Loading..."]);
+      const query = input.value.toLowerCase();
+      setTimeout(() => render(SCHOOLS.filter(name => name.toLowerCase().includes(query.split(" ")[0]))), 400);
+    });
+    input.addEventListener("keydown", event => { if (event.key === "Enter") { document.getElementById("f").dataset.submitted = "ENTER_SUBMITTED"; } });
+  }
+  // Workday popup select
+  const button = document.getElementById("education-1--degree");
+  button.addEventListener("click", () => {
+    if (button.getAttribute("aria-expanded") === "true") return;
+    const popup = document.createElement("div"); popup.setAttribute("data-behavior-click-outside-close", "topmost");
+    const ul = document.createElement("ul"); ul.setAttribute("role", "listbox"); ul.id = "wdlist1"; popup.append(ul); document.body.append(popup);
+    for (const label of ["Select One", "Associates", "Bachelor's", "Masters", "Doctorate"]) { const li = document.createElement("li"); li.setAttribute("role", "option"); li.innerHTML = `<div>${label}</div>`;
+      li.addEventListener("click", () => { button.textContent = label; button.setAttribute("aria-label", `Degree ${label} Required`); document.querySelector("[name=degree-value]").value = label; popup.remove(); button.setAttribute("aria-expanded", "false"); }); ul.append(li); }
+    button.setAttribute("aria-expanded", "true"); button.setAttribute("aria-controls", "wdlist1");
+  });
+  // Workday multiselect: Enter in the search box opens results, clicking a menuItem adds a pill
+  const search = document.getElementById("source--source");
+  search.addEventListener("keydown", event => {
+    if (event.key !== "Enter") return;
+    const popup = document.createElement("div"); popup.id = "prompt"; document.body.append(popup);
+    const title = document.createElement("div"); title.setAttribute("data-automation-id", "promptTitle"); title.textContent = "Search Results"; popup.append(title);
+    const q = search.value.toLowerCase();
+    for (const label of ["Recruiter", "Recruiter Event", "Career Fair/Event", "Company Website", "Referral"].filter(l => l.toLowerCase().includes(q))) {
+      const item = document.createElement("div"); item.setAttribute("role", "option"); item.setAttribute("data-automation-id", "menuItem"); item.textContent = label;
+      item.addEventListener("click", () => { const li = document.createElement("li"); li.innerHTML = `<div role="option" data-automation-id="selectedItem"><p data-automation-id="promptOption" data-automation-label="${label}">${label}</p></div>`; document.querySelector("[data-automation-id=selectedItemList]").append(li); popup.remove(); search.value = ""; });
+      popup.append(item);
+    }
+  });
+  for (const spin of document.querySelectorAll("[role=spinbutton]")) spin.addEventListener("input", () => spin.setAttribute("aria-valuenow", spin.value));
+  const box = document.getElementById("consent");
+  box.addEventListener("click", () => box.setAttribute("aria-checked", box.getAttribute("aria-checked") === "true" ? "false" : "true"));
+})();
+</script>
+</body></html>
