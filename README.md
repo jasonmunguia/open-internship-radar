@@ -162,6 +162,22 @@ Follow [`SETUP.md`](SETUP.md). The short version:
 6. Install the launchd/cron jobs from `docs/`
 7. Optional: deploy `api/a.js` to Vercel for tap-to-clear links
 
+### Bring your own keys
+
+Nothing in this repo carries a key, an address, or a resume. Every credential is yours and
+lives outside git:
+
+| What | Where you set it | Needed for |
+|---|---|---|
+| Coding-agent CLI login (e.g. `claude`) | your machine, `claude login` | the LLM joints (eligibility, liveness, discovery). Uses your subscription, no API key |
+| `GMAIL_SENDER`, `GMAIL_APP_PASSWORD`, `ALERT_TO` | GitHub → repo → Settings → Secrets and variables → Actions | clean-subject instant-alert emails from the cloud poll (optional, issue-relay alerts work without them) |
+| Mailer SMTP password | macOS Keychain via the mailer skill, or Composio's `GMAIL_SEND_EMAIL` | local digest and pre-network emails |
+| `GH_TOKEN` (fine-grained, Contents read/write, this repo only) and `GH_REPO` | Vercel → project → Settings → Environment Variables | tap-to-clear click relay (optional) |
+| Your name, inbox, and relay URL | `config/person.yaml`, copied from `person.example.yaml` (gitignored) | delivery |
+
+Gmail app password: https://myaccount.google.com/apppasswords. GitHub token:
+https://github.com/settings/personal-access-tokens/new. Step by step in [`SETUP.md`](SETUP.md).
+
 **Do the calibration run before going live.** Score ~20 organisations you already have an opinion
 about and check the bands match your instinct. Twenty minutes, and it is the highest-value step in
 the whole setup — untuned thresholds either flood you or hide everything.
